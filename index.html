@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>Coach Forge</title>
+  <style>
+    :root{--bg:#080d1a;--card:#11182b;--muted:#94a3b8;--text:#f8fafc;--accent:#38bdf8;--accent2:#22c55e;--danger:#fb7185;--line:#22304f}
+    *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#070b16,#0b1020);color:var(--text);padding-bottom:82px}
+    header{padding:18px 18px 8px;position:sticky;top:0;background:rgba(8,13,26,.92);backdrop-filter:blur(12px);z-index:2;border-bottom:1px solid rgba(255,255,255,.06)}
+    h1{margin:0;font-size:24px} .sub{color:var(--muted);font-size:13px;margin-top:4px}.wrap{padding:14px;max-width:720px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+    h2{font-size:17px;margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.btn{border:1px solid var(--line);background:#0c1428;color:var(--text);padding:12px;border-radius:14px;font-weight:700;font-size:14px;text-align:center;cursor:pointer}.btn.active{background:var(--accent);color:#04111d;border-color:var(--accent)}.btn.green{background:var(--accent2);color:#04110a}.btn.danger{background:var(--danger);color:#21040a}.btn.full{width:100%;margin-top:8px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+    .routine{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.45;background:#070c18;border-radius:14px;padding:12px;border:1px solid var(--line)}
+    .timerBox{text-align:center}.timer{font-size:64px;font-weight:900;letter-spacing:-2px;margin:8px 0}.current{font-size:22px;font-weight:900}.detail{color:var(--muted);font-size:14px;margin-top:5px}.pill{display:inline-block;background:#0c1428;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted);margin:3px}.hidden{display:none!important}
+    nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,13,26,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px max(8px,env(safe-area-inset-bottom));z-index:3}nav button{background:transparent;color:var(--muted);border:0;padding:8px;font-weight:800}nav button.active{color:var(--accent)}
+    input,select,textarea{width:100%;background:#080d1a;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:11px;font-size:15px}label{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}.exercise{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.exercise:last-child{border-bottom:0}.tiny{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<header><h1>Coach Forge</h1><div class="sub">Entrena con lo que tienes hoy. Sin neblina mental.</div></header>
+<main class="wrap">
+<section id="tab-train">
+  <div class="card"><h2>1. Realidad de hoy</h2><div class="grid" id="locBtns"></div><label>Minutos</label><div class="grid3" id="timeBtns"></div><label>Semáforo</label><div class="grid" id="energyBtns"></div><label>Objetivo</label><div class="grid" id="goalBtns"></div><button class="btn green full" onclick="generateRoutine()">GENERAR RUTINA</button></div>
+  <div class="card"><h2>Rutina</h2><div id="routine" class="routine">Selecciona opciones y genera una rutina.</div><button class="btn full" onclick="copyRoutine()">Copiar para WhatsApp</button><button class="btn green full" onclick="startWorkout()">▶ Start Timer</button></div>
+</section>
+<section id="tab-timer" class="hidden">
+  <div class="card timerBox"><div class="pill" id="stepCount">0/0</div><div class="current" id="currentName">Sin rutina</div><div class="detail" id="currentDetail">Genera una rutina primero</div><div class="timer" id="timer">00:00</div><div class="row"><button class="btn" onclick="pauseTimer()">Pausa</button><button class="btn green" onclick="nextStep()">Done / Next</button></div><button class="btn danger full" onclick="finishWorkout()">Terminar y guardar</button></div>
+</section>
+<section id="tab-library" class="hidden"><div class="card"><h2>Biblioteca</h2><div id="libraryList"></div></div><div class="card"><h2>Añadir ejercicio</h2><label>Nombre</label><input id="newName"><label>Categoría</label><input id="newCat" placeholder="TRX, DB, KB, Core..."><label>Reps sugeridas</label><input id="newReps" placeholder="10, 8/arm, 40 pasos"><button class="btn green full" onclick="addExercise()">Añadir</button></div></section>
+<section id="tab-history" class="hidden"><div class="card"><h2>Historial</h2><div id="historyList" class="tiny">Todavía no hay sesiones guardadas.</div></div></section>
+</main>
+<nav><button class="active" onclick="showTab('train',this)">Entrenar</button><button onclick="showTab('timer',this)">Timer</button><button onclick="showTab('library',this)">Biblioteca</button><button onclick="showTab('history',this)">Historial</button></nav>
+<script>
+const baseExercises=[
+{name:'TRX Chest Press',cat:'TRX Upper',reps:'10'}, {name:'TRX Row',cat:'TRX Pull',reps:'10'}, {name:'TRX Biceps Curl',cat:'TRX Arms',reps:'10'}, {name:'TRX Triceps Extension',cat:'TRX Arms',reps:'10'},
+{name:'Dumbbell Floor Press',cat:'DB Push',reps:'10'}, {name:'Push-Up',cat:'Bodyweight Push',reps:'6-8'}, {name:'Single-Arm Dumbbell Row',cat:'DB Pull',reps:'8/arm'}, {name:'Hammer Curl',cat:'DB Arms',reps:'8/arm'}, {name:'Zottman Curl',cat:'DB Arms',reps:'8/arm'}, {name:'Dumbbell Skull Crusher',cat:'DB Arms',reps:'10'},
+{name:'Single-Arm Dumbbell Snatch',cat:'DB Athletic',reps:'5/arm'}, {name:'Man Maker',cat:'DB Athletic',reps:'2'}, {name:'Kettlebell Swing',cat:'KB Athletic',reps:'15'}, {name:'Single-Arm Kettlebell Swing',cat:'KB Athletic',reps:'10/arm'},
+{name:'Goblet Squat',cat:'Lower',reps:'12'}, {name:'Bulgarian Split Squat',cat:'Lower',reps:'8/leg'}, {name:'Single-Leg Hip Thrust',cat:'Glutes',reps:'10/leg'}, {name:'TRX Hamstring Curl',cat:'TRX Glutes',reps:'10'},
+{name:'Wall Ball',cat:'Wall Ball',reps:'12'}, {name:'Shuttle Run',cat:'Motor',reps:'4 recorridos de 40 pies'}, {name:'Russian Twist',cat:'Core',reps:'20 total'}, {name:'Reverse Crunch',cat:'Core',reps:'12'}, {name:'Dead Bug',cat:'Core',reps:'8/side'},
+{name:'Cat-Cow Stretch',cat:'Warm-Up',reps:'30 sec'}, {name:'Shin Box Switch',cat:'Warm-Up',reps:'30 sec'}, {name:'Bird Dog',cat:'Warm-Up',reps:'30 sec'}, {name:'Bear Plank',cat:'Warm-Up',reps:'30 sec'}
+];
+let exercises=JSON.parse(localStorage.getItem('forgeExercises')||'null')||baseExercises;
+let state={loc:'Casa',time:40,energy:'Amarillo',goal:'Upper'};let routineSteps=[],current=0,remaining=0,interval=null,paused=false;
+function initBtns(){makeBtns('locBtns',['Casa','Planet Fitness','CrossFit','Exterior'], 'loc');makeBtns('timeBtns',[20,30,35,40,45,60],'time');makeBtns('energyBtns',['Verde','Amarillo','Naranja','Rojo'],'energy');makeBtns('goalBtns',['Upper','Lower','Full Body','Glúteos','TRX','Motor','Recovery'],'goal');renderLibrary();renderHistory()}
+function makeBtns(id,arr,key){document.getElementById(id).innerHTML=arr.map(v=>`<button class="btn ${state[key]==v?'active':''}" onclick="setState('${key}','${v}')">${v}</button>`).join('')}
+function setState(k,v){state[k]=isNaN(v)?v:Number(v);initBtns()}
+function pick(cat){return exercises.filter(e=>e.cat.toLowerCase().includes(cat.toLowerCase()))[0]||exercises[0]}
+function generateRoutine(){let t=state.time;let warm=[pick('Warm-Up'),exercises.find(e=>e.name==='TRX Row')||pick('TRX'),pick('Warm-Up'),exercises.find(e=>e.name==='Bird Dog')||pick('Warm-Up')];let blocks=[];
+ if(state.goal==='Upper'||state.goal==='TRX'){blocks=[['E2MOM 12', ['TRX Chest Press','TRX Row','Dumbbell Floor Press','Push-Up']],['E2MOM 12',['TRX Triceps Extension','TRX Biceps Curl','Single-Arm Dumbbell Snatch','Single-Arm Kettlebell Swing']],['E1MOM 8',['Wall Ball','Shuttle Run']],['E1MOM 4',['Man Maker','Goblet Squat']]]}
+ else if(state.goal==='Glúteos'||state.goal==='Lower'){blocks=[['E2MOM 12',['Single-Leg Hip Thrust','TRX Hamstring Curl']],['E2MOM 12',['Bulgarian Split Squat','Goblet Squat']],['E1MOM 8',['Wall Ball','Shuttle Run']],['E1MOM 4',['Reverse Crunch','Dead Bug']]]}
+ else if(state.goal==='Motor'){blocks=[['E1MOM 12',['Wall Ball','Shuttle Run','Kettlebell Swing']],['E2MOM 12',['Single-Arm Dumbbell Snatch','Push-Up']],['E1MOM 8',['Shuttle Run','Wall Ball']]]}
+ else {blocks=[['E2MOM 12',['Dumbbell Floor Press','Single-Arm Dumbbell Row','Goblet Squat']],['E2MOM 12',['TRX Chest Press','TRX Row','Single-Leg Hip Thrust']],['E1MOM 8',['Wall Ball','Shuttle Run']],['E1MOM 4',['Man Maker','Reverse Crunch']]]}
+ routineSteps=[];let text=`${state.goal.toUpperCase()} — ${state.loc}\n${state.time} min | Semáforo: ${state.energy}\n\nWARM-UP — E30S x 2 rounds\n`;warm.forEach(e=>{text+=`• ${e.name} — ${e.reps}\n`;routineSteps.push({name:e.name,detail:e.reps,sec:30})});
+ let used=4;blocks.forEach((b,idx)=>{let mins=Number(b[0].match(/\d+/)[0]); if(used+mins>t) return; used+=mins;text+=`\nROUND ${idx+1} — ${b[0]}\n`;let list=b[1].map(n=>exercises.find(e=>e.name===n)).filter(Boolean);let sec=b[0].includes('E2')?120:60;let rounds=mins/(sec/60);for(let r=1;r<=rounds;r++){let e=list[(r-1)%list.length];text+=`Min/Round ${r}: ${e.name} — ${e.reps}\n`;routineSteps.push({name:e.name,detail:e.reps,sec})}});
+ text+=`\nTiempo programado: ${used} min\nTiempo restante real para transición: ${Math.max(0,t-used)} min`;
+ document.getElementById('routine').textContent=text;}
+function startWorkout(){if(!routineSteps.length)generateRoutine();current=0;showTab('timer',document.querySelectorAll('nav button')[1]);loadStep()}
+function loadStep(){clearInterval(interval);if(current>=routineSteps.length){finishWorkout();return}let s=routineSteps[current];remaining=s.sec;document.getElementById('currentName').textContent=s.name;document.getElementById('currentDetail').textContent=s.detail;document.getElementById('stepCount').textContent=`${current+1}/${routineSteps.length}`;tick();interval=setInterval(()=>{if(!paused){remaining--;tick();if(remaining<=0)nextStep()}},1000)}
+function tick(){let m=String(Math.floor(remaining/60)).padStart(2,'0'),s=String(remaining%60).padStart(2,'0');document.getElementById('timer').textContent=`${m}:${s}`}
+function nextStep(){current++;loadStep()} function pauseTimer(){paused=!paused}
+function finishWorkout(){clearInterval(interval);let score=prompt('Score 1-10:','');let notes=prompt('Notas rápidas:','');let h=JSON.parse(localStorage.getItem('forgeHistory')||'[]');h.unshift({date:new Date().toLocaleString(),goal:state.goal,time:state.time,score,notes});localStorage.setItem('forgeHistory',JSON.stringify(h));renderHistory();alert('Sesión guardada')}
+function showTab(name,btn){['train','timer','library','history'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));document.getElementById('tab-'+name).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active')}
+function copyRoutine(){navigator.clipboard.writeText(document.getElementById('routine').textContent);alert('Copiado')}
+function renderLibrary(){document.getElementById('libraryList').innerHTML=exercises.map(e=>`<div class="exercise"><div><b>${e.name}</b><div class="tiny">${e.cat} · ${e.reps}</div></div><button class="btn" onclick="navigator.clipboard.writeText('${e.name}')">Copiar</button></div>`).join('')}
+function addExercise(){let n=newName.value.trim();if(!n)return;exercises.push({name:n,cat:newCat.value||'Custom',reps:newReps.value||'10'});localStorage.setItem('forgeExercises',JSON.stringify(exercises));newName.value=newCat.value=newReps.value='';renderLibrary()}
+function renderHistory(){let h=JSON.parse(localStorage.getItem('forgeHistory')||'[]');historyList.innerHTML=h.length?h.map(x=>`<div class="exercise"><div><b>${x.date}</b><div class="tiny">${x.goal} · ${x.time} min · Score ${x.score||'-'}<br>${x.notes||''}</div></div></div>`).join(''):'Todavía no hay sesiones guardadas.'}
+if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}initBtns();
+</script></body></html>
